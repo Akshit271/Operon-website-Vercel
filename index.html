@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operon — Machine Health & Energy for Small Factories</title>
+<meta name="claude:search" content="Clickable prototype of Operon, a machine health and energy monitoring service for small factories. Shows a live dashboard of six machines with vibration charts, a simulated bearing fault and idle-power alert, and a phone mock-up of WhatsApp alerts in English or Hindi. Includes an idle-power page, a savings calculator and a how-it-works section. Similar to an IIoT predictive maintenance dashboard.">
+<meta property="og:title" content="Operon — machine health for small factories">
+<meta property="og:description" content="Clamp-on sensor, WhatsApp alerts in Hindi, idle-power savings in rupees.">
+<meta property="og:image" content="/og.png">
+<meta name="description" content="Operon prototype: clamp-on sensor, WhatsApp alerts in Hindi, idle-power savings in rupees.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f766e'/><path d='M5 17h5l3-7 4 13 3-8 2 2h5' stroke='white' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<style>
+:root{
+  --bg:#f4f6f5; --card:#ffffff; --ink:#0f1f1c; --mute:#5b6b67; --line:#e2e8e6;
+  --brand:#0f766e; --brand-2:#14b8a6; --brand-soft:#e6f4f2;
+  --ok:#16a34a; --ok-soft:#e8f6ec; --warn:#d97706; --warn-soft:#fdf3e3; --bad:#dc2626; --bad-soft:#fdecec;
+  --wa:#075e54; --wa-bg:#efe7de; --wa-out:#d9fdd3;
+  --radius:14px; --shadow:0 1px 2px rgba(15,31,28,.06),0 4px 16px rgba(15,31,28,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"Inter","Segoe UI",system-ui,-apple-system,"Noto Sans Devanagari",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}
+button{font:inherit;cursor:pointer}
+.top{position:sticky;top:0;z-index:20;background:#0b3b37;color:#fff}
+.top-in{max-width:1400px;margin:0 auto;display:flex;align-items:center;gap:20px;padding:12px 24px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:.2px}
+.logo svg{width:30px;height:30px}
+.logo small{display:block;font-weight:500;font-size:11px;opacity:.7;letter-spacing:.3px}
+.tabs{display:flex;gap:4px;margin-left:24px}
+.tab{background:transparent;border:0;color:#cfe6e2;padding:8px 14px;border-radius:9px;font-weight:600}
+.tab.on{background:rgba(255,255,255,.14);color:#fff}
+.spacer{flex:1}
+.factory{font-size:12px;text-align:right;opacity:.9}
+.factory b{display:block;font-size:13px}
+.lang{display:flex;background:rgba(255,255,255,.12);border-radius:9px;padding:3px}
+.lang button{border:0;background:transparent;color:#cfe6e2;padding:5px 10px;border-radius:7px;font-weight:700}
+.lang button.on{background:#fff;color:#0b3b37}
+.wrap{max-width:1400px;margin:0 auto;padding:20px 24px 40px;display:grid;grid-template-columns:1fr 380px;gap:22px;align-items:start}
+.view{display:none}.view.on{display:block}
+.h1{font-size:22px;font-weight:800;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 18px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.kpi{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px}
+.kpi .l{font-size:12px;color:var(--mute);font-weight:600}
+.kpi .v{font-size:26px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .d{font-size:12px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.m{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;border:2px solid transparent;cursor:pointer;transition:border-color .2s, transform .2s}
+.m:hover{transform:translateY(-1px)}
+.m.sel{border-color:var(--brand)}
+.m.st-warn{border-color:var(--warn)}
+.m.st-bad{border-color:var(--bad);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(220,38,38,.12)}}
+.m-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.m-name{font-weight:700}
+.m-type{font-size:12px;color:var(--mute)}
+.pill{font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;white-space:nowrap}
+.p-ok{background:var(--ok-soft);color:var(--ok)}.p-warn{background:var(--warn-soft);color:var(--warn)}.p-bad{background:var(--bad-soft);color:var(--bad)}.p-idle{background:#eef2ff;color:#4f46e5}
+.m canvas{width:100%;height:54px;display:block;margin:10px 0 8px}
+.m-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.m-stats div{background:#f6f8f7;border-radius:8px;padding:6px 8px}
+.m-stats span{display:block;font-size:10.5px;color:var(--mute);font-weight:600}
+.m-stats b{font-variant-numeric:tabular-nums}
+.health{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--mute)}
+.bar{flex:1;height:6px;background:#eef1f0;border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);border-radius:9px;transition:width .5s, background .5s}
+.detail{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin-top:16px}
+.detail-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.detail-h h3{margin:0;font-size:17px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:#fff;padding:8px 12px;border-radius:9px;font-weight:600;color:var(--ink)}
+.btn:hover{border-color:#c6d2cf}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.red{background:var(--bad-soft);border-color:#f6c9c9;color:var(--bad)}
+.btn.amb{background:var(--warn-soft);border-color:#f3d9ae;color:#9a5a04}
+#bigChart{width:100%;height:220px;display:block;margin-top:14px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--mute);margin-top:6px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:16px}
+.erows{display:grid;gap:10px}
+.erow{display:grid;grid-template-columns:150px 1fr 90px;gap:12px;align-items:center}
+.erow .track{height:22px;background:#f0f3f2;border-radius:6px;position:relative;overflow:hidden}
+.erow .track i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#f59e0b,#d97706);border-radius:6px}
+.erow b{text-align:right;font-variant-numeric:tabular-nums}
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.field{margin-bottom:14px}
+.field label{display:flex;justify-content:space-between;font-weight:600;font-size:13px;margin-bottom:6px}
+.field label span{color:var(--brand);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--brand)}
+.res{background:linear-gradient(160deg,#0b3b37,#0f766e);color:#fff;border-radius:var(--radius);padding:22px}
+.res .big{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums}
+.res .row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.15);font-size:13.5px}
+.res .row:last-child{border:0}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.step{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.step .n{width:30px;height:30px;border-radius:50%;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;font-weight:800;margin-bottom:10px}
+.step h4{margin:0 0 6px}
+.step p{margin:0;color:var(--mute);font-size:13px}
+/* phone */
+.phone-col{position:sticky;top:76px}
+.phone{width:360px;height:720px;border-radius:44px;background:#111;padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.25);margin:0 auto}
+.screen{width:100%;height:100%;border-radius:34px;overflow:hidden;background:var(--wa-bg);display:flex;flex-direction:column;position:relative}
+.wa-h{background:var(--wa);color:#fff;padding:30px 14px 10px;display:flex;align-items:center;gap:10px}
+.wa-av{width:36px;height:36px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.wa-av svg{width:24px;height:24px}
+.wa-h b{display:block;font-size:15px}.wa-h small{font-size:11.5px;opacity:.8}
+.wa-body{flex:1;overflow-y:auto;padding:12px 10px;display:flex;flex-direction:column;gap:8px;background-image:radial-gradient(rgba(0,0,0,.04) 1px,transparent 1px);background-size:14px 14px}
+.msg{max-width:86%;background:#fff;border-radius:10px;padding:8px 10px 6px;font-size:13.5px;box-shadow:0 1px 1px rgba(0,0,0,.08);animation:pop .25s ease}
+.msg.out{align-self:flex-end;background:var(--wa-out)}
+.msg .t{font-size:10.5px;color:#7a8a86;text-align:right;margin-top:2px}
+.msg b{font-weight:700}
+.msg.alert{border-left:4px solid var(--bad)}
+.msg.idle{border-left:4px solid var(--warn)}
+.msg.good{border-left:4px solid var(--ok)}
+@keyframes pop{from{transform:translateY(6px);opacity:0}}
+.voice{display:flex;align-items:center;gap:8px;margin:2px 0 4px}
+.voice button{width:32px;height:32px;border-radius:50%;border:0;background:var(--wa);color:#fff;display:grid;place-items:center;flex:none}
+.wave{flex:1;display:flex;align-items:center;gap:2px;height:24px}
+.wave i{display:block;width:3px;background:#9fb6b1;border-radius:2px}
+.voice.play .wave i{background:var(--wa)}
+.qr{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.qr button{border:0;border-top:1px solid #eee;background:transparent;color:#027eb5;font-weight:600;padding:7px 0 2px}
+.qr button[disabled]{color:#9aa;cursor:default}
+.wa-in{background:#f0f0f0;padding:8px 10px;display:flex;gap:8px;align-items:center}
+.wa-in div{flex:1;background:#fff;border-radius:20px;padding:9px 14px;color:#999;font-size:13px}
+.wa-in span{width:38px;height:38px;border-radius:50%;background:var(--wa);display:grid;place-items:center}
+.date-chip{align-self:center;background:#e1f2fb;color:#4a5a63;font-size:11px;padding:4px 10px;border-radius:7px}
+.mech{display:flex;gap:10px;align-items:center;background:#f5f7f6;border-radius:8px;padding:8px;margin:6px 0}
+.mech .av{width:38px;height:38px;border-radius:50%;background:#0f766e;color:#fff;display:grid;place-items:center;font-weight:800}
+.demo-note{font-size:12px;color:var(--mute);text-align:center;margin-top:12px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:#0b3b37;color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;transition:transform .3s;z-index:50}
+.toast.on{transform:translateX(-50%) translateY(0)}
+@media (max-width:1100px){.wrap{grid-template-columns:1fr}.phone-col{position:static}.grid{grid-template-columns:repeat(2,1fr)}.kpis{grid-template-columns:repeat(2,1fr)}.steps{grid-template-columns:1fr 1fr}.calc{grid-template-columns:1fr}.tabs{margin-left:0;overflow-x:auto}.factory{display:none}}
+@media (max-width:620px){.grid{grid-template-columns:1fr}.top-in{flex-wrap:wrap;padding:10px 14px}.wrap{padding:14px}.phone{width:100%;max-width:360px}.erow{grid-template-columns:100px 1fr 70px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="logo">
+    <svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#14b8a6"/><path d="M5 17h5l3-7 4 13 3-8 2 2h5" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div>Operon<small data-i="tag">Machine health & energy</small></div>
+  </div>
+  <nav class="tabs">
+    <button class="tab on" data-v="dash" data-i="tDash">Dashboard</button>
+    <button class="tab" data-v="energy" data-i="tEnergy">Bijli-Bachat</button>
+    <button class="tab" data-v="calc" data-i="tCalc">Savings calculator</button>
+    <button class="tab" data-v="how" data-i="tHow">How it works</button>
+  </nav>
+  <div class="spacer"></div>
+  <div class="factory"><b>Sharma Auto Components</b><span data-i="loc">Sector 24, Faridabad · 6 machines</span></div>
+  <div class="lang"><button class="on" data-l="en">EN</button><button data-l="hi">हिं</button></div>
+</div></header>
+
+<main class="wrap">
+<section>
+  <!-- DASHBOARD -->
+  <div class="view on" id="v-dash">
+    <h1 class="h1" data-i="dashH">Factory health — live</h1>
+    <p class="sub" data-i="dashS">Each machine has an Operon Puk clamped on. Click any machine to see its live pulse and try a fault.</p>
+    <div class="kpis">
+      <div class="kpi"><div class="l" data-i="k1">Machines healthy</div><div class="v" id="kHealthy">6 / 6</div><div class="d" data-i="k1d">ISO 10816 zone A–B</div></div>
+      <div class="kpi"><div class="l" data-i="k2">Uptime this month</div><div class="v">98.6%</div><div class="d" data-i="k2d">+4.1% vs last month</div></div>
+      <div class="kpi"><div class="l" data-i="k3">Idle power wasted today</div><div class="v" id="kIdle">₹0</div><div class="d" data-i="k3d">at ₹8 / unit</div></div>
+      <div class="kpi"><div class="l" data-i="k4">Saved this month</div><div class="v" id="kSaved">₹3,940</div><div class="d" data-i="k4d">idle power + planned repairs</div></div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="detail">
+      <div class="detail-h">
+        <div><h3 id="dName">Lathe 1</h3><div class="m-type" id="dSub"></div></div>
+        <div class="btns">
+          <button class="btn red" id="bFault" data-i="bFault">⚠ Simulate bearing fault</button>
+          <button class="btn amb" id="bIdle" data-i="bIdle">⏸ Simulate idle running</button>
+          <button class="btn" id="bReset" data-i="bReset">↺ Reset machine</button>
+        </div>
+      </div>
+      <canvas id="bigChart"></canvas>
+      <div class="legend">
+        <span><i style="background:#0f766e"></i><span data-i="lgV">Vibration (mm/s RMS)</span></span>
+        <span><i style="background:#d97706"></i><span data-i="lgA">Alert line = 2 × learned normal</span></span>
+        <span><i style="background:#fde2e2"></i><span data-i="lgD">ISO zone C/D (unsatisfactory)</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ENERGY -->
+  <div class="view" id="v-energy">
+    <h1 class="h1" data-i="enH">Bijli-Bachat — idle power</h1>
+    <p class="sub" data-i="enS">Machines running with no load, found from the current clamp. Shown in rupees, not units.</p>
+    <div class="kpis">
+      <div class="kpi"><div class="l" data-i="e1">Idle hours this week</div><div class="v">31.5 h</div><div class="d" data-i="e1d">across 6 machines</div></div>
+      <div class="kpi"><div class="l" data-i="e2">Wasted this week</div><div class="v">₹612</div><div class="d" data-i="e2d">≈ 76 kWh</div></div>
+      <div class="kpi"><div class="l" data-i="e3">Projected / month</div><div class="v">₹2,650</div><div class="d" data-i="e3d">if nothing changes</div></div>
+      <div class="kpi"><div class="l" data-i="e4">Biggest waster</div><div class="v" style="font-size:20px">Lathe 2</div><div class="d" data-i="e4d">lunch break + night shift</div></div>
+    </div>
+    <div class="card"><h3 data-i="enC">Idle running this week, by machine</h3><div class="erows" id="erows"></div></div>
+    <div class="card"><h3 data-i="enW">When does power get wasted?</h3><canvas id="hourChart" style="width:100%;height:200px;display:block"></canvas>
+      <div class="legend"><span><i style="background:#d97706"></i><span data-i="lgH">Idle kWh by hour of day (this week)</span></span></div></div>
+  </div>
+
+  <!-- CALC -->
+  <div class="view" id="v-calc">
+    <h1 class="h1" data-i="cH">How much can Operon save you?</h1>
+    <p class="sub" data-i="cS">Move the sliders to match your factory. Example numbers — results differ from factory to factory.</p>
+    <div class="calc">
+      <div class="card">
+        <div class="field"><label><span data-i="f1" style="color:inherit">Machines</span><span id="o1"></span></label><input type="range" id="i1" min="2" max="50" value="10"></div>
+        <div class="field"><label><span data-i="f2" style="color:inherit">Idle load per machine (kW)</span><span id="o2"></span></label><input type="range" id="i2" min="0.5" max="5" step="0.1" value="1.5"></div>
+        <div class="field"><label><span data-i="f3" style="color:inherit">Idle hours per day</span><span id="o3"></span></label><input type="range" id="i3" min="0" max="5" step="0.25" value="1.5"></div>
+        <div class="field"><label><span data-i="f4" style="color:inherit">Tariff (₹ per unit)</span><span id="o4"></span></label><input type="range" id="i4" min="5" max="14" step="0.5" value="8"></div>
+        <div class="field"><label><span data-i="f5" style="color:inherit">Breakdowns per year now</span><span id="o5"></span></label><input type="range" id="i5" min="0" max="12" value="3"></div>
+        <div class="field"><label><span data-i="f6" style="color:inherit">Cost of one breakdown (₹)</span><span id="o6"></span></label><input type="range" id="i6" min="5000" max="50000" step="1000" value="12000"></div>
+      </div>
+      <div class="res">
+        <div style="opacity:.85;font-weight:600" data-i="r0">Estimated net saving per month</div>
+        <div class="big" id="rNet">₹0</div>
+        <div style="margin:4px 0 14px;opacity:.85;font-size:13px" id="rRoi"></div>
+        <div class="row"><span data-i="r1">Idle power saved</span><b id="r1"></b></div>
+        <div class="row"><span data-i="r2">Breakdowns avoided (≈70% caught early)</span><b id="r2"></b></div>
+        <div class="row"><span data-i="r3">Operon charge (≈₹349 / machine, planning avg.)</span><b id="r3"></b></div>
+        <div class="row"><span data-i="r4">CO₂ avoided per year</span><b id="r4"></b></div>
+        <p style="font-size:11.5px;opacity:.75;margin:14px 0 0" data-i="rN">Monthly charge varies with machine type. Planning figures from the Operon business plan, to be confirmed in the pilot.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOW -->
+  <div class="view" id="v-how">
+    <h1 class="h1" data-i="hH">From machine pulse to one clear action</h1>
+    <p class="sub" data-i="hS">Like a doctor listening before treating — Operon listens to every machine and warns the owner before it falls ill.</p>
+    <div class="steps" id="steps"></div>
+    <div class="card" style="margin-top:14px">
+      <h3 data-i="hP">What's inside</h3>
+      <div class="erows" style="grid-template-columns:1fr 1fr;display:grid;gap:12px" id="parts"></div>
+    </div>
+  </div>
+</section>
+
+<!-- PHONE -->
+<aside class="phone-col">
+  <div class="phone"><div class="screen">
+    <div class="wa-h">
+      <span style="font-size:20px">‹</span>
+      <div class="wa-av"><svg viewBox="0 0 32 32"><path d="M5 17h5l3-7 4 13 3-8 2 2h5" stroke="#0f766e" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><b>Operon · Machine ki Awaaz</b><small data-i="waSub">Business account · online</small></div>
+    </div>
+    <div class="wa-body" id="chat"></div>
+    <div class="wa-in"><div data-i="waType">Message</div><span><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1A7 7 0 0 0 19 12z"/></svg></span></div>
+  </div></div>
+  <p class="demo-note" data-i="note">Prototype · simulated data · alerts arrive on the owner's WhatsApp</p>
+</aside>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- i18n ---------- */
+const T={
+en:{tag:"Machine health & energy",tDash:"Dashboard",tEnergy:"Bijli-Bachat",tCalc:"Savings calculator",tHow:"How it works",loc:"Sector 24, Faridabad · 6 machines",
+dashH:"Factory health — live",dashS:"Each machine has an Operon Puk clamped on. Click any machine to see its live pulse and try a fault.",
+k1:"Machines healthy",k1d:"ISO 10816 zone A–B",k2:"Uptime this month",k2d:"+4.1% vs last month",k3:"Idle power wasted today",k3d:"at ₹8 / unit",k4:"Saved this month",k4d:"idle power + planned repairs",
+bFault:"⚠ Simulate bearing fault",bIdle:"⏸ Simulate idle running",bReset:"↺ Reset machine",lgV:"Vibration (mm/s RMS)",lgA:"Alert line = 2 × learned normal",lgD:"ISO zone C/D (unsatisfactory)",
+enH:"Bijli-Bachat — idle power",enS:"Machines running with no load, found from the current clamp. Shown in rupees, not units.",e1:"Idle hours this week",e1d:"across 6 machines",e2:"Wasted this week",e2d:"≈ 76 kWh",e3:"Projected / month",e3d:"if nothing changes",e4:"Biggest waster",e4d:"lunch break + night shift",enC:"Idle running this week, by machine",enW:"When does power get wasted?",lgH:"Idle kWh by hour of day (this week)",
+cH:"How much can Operon save you?",cS:"Move the sliders to match your factory. Example numbers — results differ from factory to factory.",f1:"Machines",f2:"Idle load per machine (kW)",f3:"Idle hours per day",f4:"Tariff (₹ per unit)",f5:"Breakdowns per year now",f6:"Cost of one breakdown (₹)",
+r0:"Estimated net saving per month",r1:"Idle power saved",r2:"Breakdowns avoided (≈70% caught early)",r3:"Operon charge (≈₹349 / machine, planning avg.)",r4:"CO₂ avoided per year",rN:"Monthly charge varies with machine type. Planning figures from the Operon business plan, to be confirmed in the pilot.",
+hH:"From machine pulse to one clear action",hS:"Like a doctor listening before treating — Operon listens to every machine and warns the owner before it falls ill.",hP:"What's inside",
+waSub:"Business account · online",waType:"Message",note:"Prototype · simulated data · alerts arrive on the owner's WhatsApp",
+healthy:"Healthy",watch:"Watch",fault:"Fault coming",idle:"Idle running",vib:"Vibration",temp:"Temp",cur:"Current",health:"Health",
+today:"TODAY",
+welcome:"Namaste Sharma ji 🙏 Operon is now watching your 6 machines. I'll message you here only when something needs your attention.",
+weekly:"<b>Weekly report</b><br>✅ All 6 machines healthy<br>⚡ Idle power wasted: <b>₹612</b><br>💡 Lathe 2 idles most at lunch (1–2 PM)",
+alertTxt:(m,d)=>`<b>⚠ ${m}: bearing problem</b><br>Vibration is 2× above normal and rising. The bearing may fail in about <b>${d} days</b>.<br>Change it now for ≈ ₹1,200 instead of a ≈ ₹12,000 motor rewind.`,
+voiceSay:(m,d)=>`Sharma ji, ${m} ki bearing kharab ho rahi hai. Lagbhag ${d} din mein machine ruk sakti hai. Mechanic bulane ke liye button dabaiye.`,
+book:"🔧 Book mechanic",later:"⏰ Remind tomorrow",
+youBook:"Book mechanic",
+mechTxt:(m)=>`<b>Mechanic booked ✅</b><div class="mech"><div class="av">RK</div><div><b>Ramesh Kumar</b><br><span style="font-size:12px;color:#5b6b67">Operon-certified · ★ 4.8 · 2.1 km</span></div></div>Arriving today <b>4:30 PM</b>.<br>He already has: fault <b>BRG-OUT-02</b> on ${m}, part <b>6205-2RS bearing</b>.`,
+fixed:"✔ Mark repaired",
+fixedTxt:(m)=>`<b>${m} is back to normal 💚</b><br>Vibration returned to its usual level. Planned repair cost ≈ ₹1,200.<br>Estimated money saved: <b>₹10,800</b> + 2 days of production.`,
+idleTxt:(m,r)=>`<b>⚡ ${m} is running with no load</b><br>Idle for 45 min. Wasted so far today: <b>₹${r}</b>.<br>Ask the operator to switch it off between jobs.`,
+remind:"📢 Remind operator",remindTxt:"Reminder sent to operator (Raju) ✅",
+toastFault:"Fault simulation started — watch the vibration rise",toastIdle:"Idle running simulated — motor at no-load current",toastReset:"Machine reset to normal"},
+hi:{tag:"मशीन की सेहत और बिजली",tDash:"डैशबोर्ड",tEnergy:"बिजली-बचत",tCalc:"बचत कैलकुलेटर",tHow:"कैसे काम करता है",loc:"सेक्टर 24, फ़रीदाबाद · 6 मशीनें",
+dashH:"फ़ैक्टरी की सेहत — लाइव",dashS:"हर मशीन पर Operon Puk लगा है। किसी भी मशीन पर क्लिक करें, उसकी नब्ज़ देखें और फ़ॉल्ट आज़माएँ।",
+k1:"ठीक मशीनें",k1d:"ISO 10816 ज़ोन A–B",k2:"इस महीने चालू समय",k2d:"पिछले महीने से +4.1%",k3:"आज बेकार गई बिजली",k3d:"₹8 / यूनिट पर",k4:"इस महीने बचत",k4d:"बिजली + समय पर मरम्मत",
+bFault:"⚠ बेयरिंग फ़ॉल्ट दिखाएँ",bIdle:"⏸ खाली चलना दिखाएँ",bReset:"↺ मशीन रीसेट",lgV:"कंपन (mm/s RMS)",lgA:"अलर्ट लाइन = सामान्य का 2 गुना",lgD:"ISO ज़ोन C/D (खराब)",
+enH:"बिजली-बचत — खाली चलती मशीनें",enS:"बिना काम के चलती मशीनें, करंट क्लैंप से पहचानी गईं। यूनिट नहीं, रुपये में।",e1:"इस हफ़्ते खाली घंटे",e1d:"6 मशीनों में",e2:"इस हफ़्ते बर्बाद",e2d:"≈ 76 यूनिट",e3:"महीने का अनुमान",e3d:"अगर कुछ न बदले",e4:"सबसे ज़्यादा बर्बादी",e4d:"लंच और रात की शिफ़्ट",enC:"इस हफ़्ते खाली चलना, मशीन के हिसाब से",enW:"बिजली कब बर्बाद होती है?",lgH:"घंटे के हिसाब से खाली यूनिट (इस हफ़्ते)",
+cH:"Operon आपके कितने पैसे बचा सकता है?",cS:"स्लाइडर अपनी फ़ैक्टरी के हिसाब से सेट करें। उदाहरण के आँकड़े — हर फ़ैक्टरी में नतीजा अलग होगा।",f1:"मशीनें",f2:"हर मशीन का खाली लोड (kW)",f3:"रोज़ खाली घंटे",f4:"बिजली दर (₹ / यूनिट)",f5:"अभी साल में ब्रेकडाउन",f6:"एक ब्रेकडाउन का खर्च (₹)",
+r0:"हर महीने अनुमानित शुद्ध बचत",r1:"बिजली की बचत",r2:"ब्रेकडाउन बचे (≈70% पहले पकड़े)",r3:"Operon शुल्क (≈₹349 / मशीन, औसत)",r4:"हर साल CO₂ की बचत",rN:"मासिक शुल्क मशीन के प्रकार पर निर्भर है। आँकड़े Operon बिज़नेस प्लान से, पायलट में पक्के होंगे।",
+hH:"मशीन की नब्ज़ से एक साफ़ कदम तक",hS:"जैसे डॉक्टर इलाज से पहले नब्ज़ देखता है — Operon हर मशीन को सुनता है और बीमार होने से पहले बताता है।",hP:"अंदर क्या है",
+waSub:"बिज़नेस अकाउंट · ऑनलाइन",waType:"मैसेज",note:"प्रोटोटाइप · नमूना डेटा · अलर्ट मालिक के WhatsApp पर आते हैं",
+healthy:"ठीक",watch:"नज़र रखें",fault:"खराबी आने वाली",idle:"खाली चल रही",vib:"कंपन",temp:"तापमान",cur:"करंट",health:"सेहत",
+today:"आज",
+welcome:"नमस्ते शर्मा जी 🙏 Operon अब आपकी 6 मशीनों पर नज़र रख रहा है। जब कुछ ज़रूरी होगा, तभी यहाँ मैसेज करूँगा।",
+weekly:"<b>हफ़्ते की रिपोर्ट</b><br>✅ सभी 6 मशीनें ठीक<br>⚡ बेकार बिजली: <b>₹612</b><br>💡 लेथ 2 लंच (1–2 बजे) में सबसे ज़्यादा खाली चलती है",
+alertTxt:(m,d)=>`<b>⚠ ${m}: बेयरिंग में खराबी</b><br>कंपन सामान्य से 2 गुना और बढ़ रहा है। लगभग <b>${d} दिन</b> में बेयरिंग टूट सकती है।<br>अभी बदलें ≈ ₹1,200 में, वरना मोटर रिवाइंडिंग ≈ ₹12,000।`,
+voiceSay:(m,d)=>`शर्मा जी, ${m} की बेयरिंग खराब हो रही है। लगभग ${d} दिन में मशीन रुक सकती है। मैकेनिक बुलाने के लिए बटन दबाइए।`,
+book:"🔧 मैकेनिक बुलाएँ",later:"⏰ कल याद दिलाएँ",
+youBook:"मैकेनिक बुलाएँ",
+mechTxt:(m)=>`<b>मैकेनिक बुक हो गया ✅</b><div class="mech"><div class="av">RK</div><div><b>रमेश कुमार</b><br><span style="font-size:12px;color:#5b6b67">Operon प्रमाणित · ★ 4.8 · 2.1 km</span></div></div>आज <b>4:30 बजे</b> पहुँचेंगे।<br>उनके पास पहले से है: ${m} पर फ़ॉल्ट <b>BRG-OUT-02</b>, पार्ट <b>6205-2RS बेयरिंग</b>।`,
+fixed:"✔ मरम्मत हो गई",
+fixedTxt:(m)=>`<b>${m} फिर से ठीक 💚</b><br>कंपन सामान्य हो गया। मरम्मत खर्च ≈ ₹1,200।<br>अनुमानित बचत: <b>₹10,800</b> + 2 दिन का उत्पादन।`,
+idleTxt:(m,r)=>`<b>⚡ ${m} बिना काम के चल रही है</b><br>45 मिनट से खाली। आज अब तक बर्बाद: <b>₹${r}</b>।<br>ऑपरेटर से कहें कि काम के बीच मशीन बंद करें।`,
+remind:"📢 ऑपरेटर को बताएँ",remindTxt:"ऑपरेटर (राजू) को रिमाइंडर भेजा ✅",
+toastFault:"फ़ॉल्ट सिमुलेशन शुरू — कंपन बढ़ता देखें",toastIdle:"खाली चलना शुरू — मोटर बिना लोड के",toastReset:"मशीन सामान्य"}
+};
+let L='en';
+const t=k=>T[L][k];
+
+/* ---------- machines ---------- */
+const MN={en:["Lathe 1","Lathe 2","CNC VMC-1","Power Press","Air Compressor","Coolant Pump"],hi:["लेथ 1","लेथ 2","CNC VMC-1","पावर प्रेस","एयर कंप्रेसर","कूलेंट पंप"]};
+const TYPES=["7.5 kW · spindle motor","7.5 kW · spindle motor","11 kW · CNC spindle","15 kW · flywheel press","5.5 kW · screw compressor","2.2 kW · centrifugal pump"];
+const machines=MN.en.map((n,i)=>({i,base:[1.6,1.8,1.3,2.2,1.9,1.1][i],temp:[48,51,44,56,62,40][i],amps:[11,12,17,24,9,4][i],
+  mode:'ok',fx:0,hist:Array.from({length:60},()=>0),v:0,tc:0,a:0,idleMin:0}));
+machines.forEach(m=>{for(let k=0;k<60;k++)m.hist[k]=m.base*(0.92+Math.random()*.16)});
+let sel=0, idleRupees=0, alerted={};
+const name=i=>MN[L][i];
+
+function status(m){
+  if(m.mode==='idle')return['idle','p-idle'];
+  const r=m.v/m.base;
+  if(r>=2)return['fault','p-bad'];
+  if(r>=1.45)return['watch','p-warn'];
+  return['healthy','p-ok'];
+}
+function healthOf(m){return Math.max(8,Math.min(99,Math.round(100-(m.v/m.base-1)*55-(m.tc-m.temp)*.8)))}
+
+function buildGrid(){
+  const g=document.getElementById('grid');g.innerHTML='';
+  machines.forEach(m=>{
+    const d=document.createElement('div');d.className='m';d.id='m'+m.i;
+    d.innerHTML=`<div class="m-top"><div><div class="m-name">${name(m.i)}</div><div class="m-type">${TYPES[m.i]}</div></div><span class="pill"></span></div>
+    <canvas></canvas>
+    <div class="m-stats"><div><span>${t('vib')}</span><b class="sv"></b></div><div><span>${t('temp')}</span><b class="st"></b></div><div><span>${t('cur')}</span><b class="sa"></b></div></div>
+    <div class="health">${t('health')}<div class="bar"><i></i></div><b class="sh"></b></div>`;
+    d.onclick=()=>{sel=m.i;renderAll()};
+    g.appendChild(d);
+  });
+}
+
+function spark(cv,data,base,color){
+  const r=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*r;cv.height=h*r;
+  const c=cv.getContext('2d');c.scale(r,r);
+  const max=Math.max(base*3.2,...data);
+  c.strokeStyle='#d97706';c.setLineDash([3,3]);c.lineWidth=1;c.beginPath();const ay=h-(base*2/max)*h;c.moveTo(0,ay);c.lineTo(w,ay);c.stroke();c.setLineDash([]);
+  c.beginPath();data.forEach((v,k)=>{const x=k/(data.length-1)*w,y=h-(v/max)*(h-4)-2;k?c.lineTo(x,y):c.moveTo(x,y)});
+  c.strokeStyle=color;c.lineWidth=2;c.stroke();
+  c.lineTo(w,h);c.lineTo(0,h);c.closePath();c.fillStyle=color+'22';c.fill();
+}
+
+function big(){
+  const m=machines[sel],cv=document.getElementById('bigChart');
+  const r=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*r;cv.height=h*r;
+  const c=cv.getContext('2d');c.scale(r,r);
+  const pl=40,pb=22,W=w-pl-8,H=h-pb-8,max=Math.max(9,...m.hist)*1.05;
+  const Y=v=>8+H-(v/max)*H;
+  c.fillStyle='#fde2e2';c.fillRect(pl,8,W,Y(2.8)-8);
+  c.fillStyle='#fff4e5';c.fillRect(pl,Y(2.8),0,0);
+  c.font='11px system-ui';c.fillStyle='#8a9894';c.textAlign='right';
+  for(let v=0;v<=max;v+=2){c.fillText(v.toFixed(0),pl-6,Y(v)+4);c.strokeStyle='#eef1f0';c.beginPath();c.moveTo(pl,Y(v));c.lineTo(pl+W,Y(v));c.stroke()}
+  c.textAlign='left';c.fillStyle='#b91c1c';c.fillText('ISO C/D',pl+6,20);
+  c.strokeStyle='#d97706';c.setLineDash([5,4]);c.lineWidth=1.5;c.beginPath();c.moveTo(pl,Y(m.base*2));c.lineTo(pl+W,Y(m.base*2));c.stroke();c.setLineDash([]);
+  c.beginPath();m.hist.forEach((v,k)=>{const x=pl+k/(m.hist.length-1)*W;k?c.lineTo(x,Y(v)):c.moveTo(x,Y(v))});
+  c.strokeStyle='#0f766e';c.lineWidth=2.5;c.stroke();
+  c.lineTo(pl+W,8+H);c.lineTo(pl,8+H);c.closePath();const gr=c.createLinearGradient(0,8,0,8+H);gr.addColorStop(0,'rgba(15,118,110,.25)');gr.addColorStop(1,'rgba(15,118,110,0)');c.fillStyle=gr;c.fill();
+  c.fillStyle='#8a9894';c.textAlign='center';c.fillText('−30 s',pl+8,h-4);c.fillText(L==='en'?'now':'अभी',pl+W-14,h-4);
+}
+
+function renderAll(){
+  let healthy=0;
+  machines.forEach(m=>{
+    const d=document.getElementById('m'+m.i);if(!d)return;
+    const [s,cls]=status(m);if(s==='healthy')healthy++;
+    d.className='m'+(m.i===sel?' sel':'')+(s==='fault'?' st-bad':s==='watch'?' st-warn':'');
+    const p=d.querySelector('.pill');p.className='pill '+cls;p.textContent=t(s);
+    d.querySelector('.sv').textContent=m.v.toFixed(1)+' mm/s';
+    d.querySelector('.st').textContent=Math.round(m.tc)+'°C';
+    d.querySelector('.sa').textContent=m.a.toFixed(1)+' A';
+    const hv=healthOf(m),bi=d.querySelector('.bar i');bi.style.width=hv+'%';bi.style.background=hv>70?'#16a34a':hv>45?'#d97706':'#dc2626';
+    d.querySelector('.sh').textContent=hv;
+    spark(d.querySelector('canvas'),m.hist,m.base,s==='fault'?'#dc2626':s==='watch'?'#d97706':s==='idle'?'#4f46e5':'#0f766e');
+  });
+  document.getElementById('kHealthy').textContent=healthy+' / 6';
+  document.getElementById('kIdle').textContent='₹'+Math.round(idleRupees);
+  const m=machines[sel];
+  document.getElementById('dName').textContent=name(sel);
+  document.getElementById('dSub').textContent=TYPES[sel]+' · '+(L==='en'?'learned normal ':'सामान्य ')+m.base.toFixed(1)+' mm/s';
+  big();
+}
+
+function tick(){
+  machines.forEach(m=>{
+    let target=m.base,tt=m.temp,aa=m.amps;
+    if(m.mode==='fault'){m.fx=Math.min(1,m.fx+0.045);target=m.base*(1+m.fx*2.9);tt=m.temp+m.fx*22;aa=m.amps*(1+m.fx*.18)}
+    if(m.mode==='idle'){target=m.base*.55;aa=m.amps*.28;tt=m.temp-3;m.idleMin+=3;idleRupees+=4.5}
+    const v=Math.max(.2,target*(0.9+Math.random()*.2)+(m.mode==='fault'?Math.sin(Date.now()/180)*m.fx*.6:0));
+    m.v=v;m.tc+=(tt-m.tc)*.25+(Math.random()-.5)*.3;m.a=aa*(0.96+Math.random()*.08);
+    m.hist.push(v);m.hist.shift();
+    if(m.mode==='fault'&&v/m.base>=2&&!alerted['f'+m.i]){alerted['f'+m.i]=1;setTimeout(()=>faultAlert(m.i),700)}
+    if(m.mode==='idle'&&m.idleMin>=24&&!alerted['i'+m.i]){alerted['i'+m.i]=1;idleAlert(m.i)}
+  });
+  renderAll();
+}
+machines.forEach(m=>{m.v=m.base;m.tc=m.temp;m.a=m.amps});
+
+/* ---------- WhatsApp ---------- */
+const chat=document.getElementById('chat');
+function now(){const d=new Date();return d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}
+function msg(html,cls='',out=false){
+  const d=document.createElement('div');d.className='msg '+cls+(out?' out':'');d.innerHTML=html+`<div class="t">${now()}${out?' ✓✓':''}</div>`;
+  chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d;
+}
+function voiceHTML(){let w='';for(let k=0;k<28;k++)w+=`<i style="height:${6+Math.round(Math.abs(Math.sin(k*1.7))*16)}px"></i>`;
+  return `<div class="voice"><button aria-label="play">▶</button><div class="wave">${w}</div><span style="font-size:11px;color:#7a8a86">0:09</span></div>`}
+function speak(text,el){
+  try{const u=new SpeechSynthesisUtterance(text);u.lang='hi-IN';u.rate=.95;
+    const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('hi'));if(v)u.voice=v;
+    el.classList.add('play');u.onend=()=>el.classList.remove('play');speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}
+}
+function faultAlert(i){
+  const n=name(i),days=5;
+  const d=msg(voiceHTML()+T[L].alertTxt(n,days)+`<div class="qr"><button class="b1">${t('book')}</button><button class="b2">${t('later')}</button></div>`,'alert');
+  const vEl=d.querySelector('.voice');vEl.querySelector('button').onclick=()=>speak(T.hi.voiceSay(MN.hi[i],days),vEl);
+  d.querySelector('.b1').onclick=e=>{e.target.disabled=true;d.querySelector('.b2').disabled=true;bookMech(i)};
+  d.querySelector('.b2').onclick=e=>{e.target.disabled=true;msg('⏰ '+(L==='en'?'OK, I will remind you tomorrow at 9 AM.':'ठीक है, कल सुबह 9 बजे याद दिलाऊँगा।'))};
+}
+function bookMech(i){
+  msg(t('youBook'),'',true);
+  setTimeout(()=>{const d=msg(T[L].mechTxt(name(i))+`<div class="qr"><button>${t('fixed')}</button></div>`,'good');
+    d.querySelector('button').onclick=e=>{e.target.disabled=true;resetMachine(i,true);
+      setTimeout(()=>{msg(T[L].fixedTxt(name(i)),'good');const k=document.getElementById('kSaved');k.textContent='₹14,740';},900)}},900);
+}
+function idleAlert(i){
+  const d=msg(T[L].idleTxt(name(i),Math.round(idleRupees))+`<div class="qr"><button>${t('remind')}</button></div>`,'idle');
+  d.querySelector('button').onclick=e=>{e.target.disabled=true;msg(t('remindTxt'),'good')};
+}
+function seedChat(){chat.innerHTML=`<div class="date-chip">${t('today')}</div>`;msg(T[L].welcome);msg(T[L].weekly)}
+
+/* ---------- controls ---------- */
+function toast(s){const e=document.getElementById('toast');e.textContent=s;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2200)}
+function startFault(i=sel){const m=machines[i];m.mode='fault';m.fx=0;delete alerted['f'+i];toast(t('toastFault'))}
+function startIdle(i=sel){const m=machines[i];m.mode='idle';m.idleMin=0;delete alerted['i'+i];toast(t('toastIdle'))}
+function resetMachine(i=sel,quiet){const m=machines[i];m.mode='ok';m.fx=0;if(!quiet)toast(t('toastReset'))}
+document.getElementById('bFault').onclick=()=>startFault();
+document.getElementById('bIdle').onclick=()=>startIdle();
+document.getElementById('bReset').onclick=()=>resetMachine();
+
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>show(b.dataset.v));
+function show(v){document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
+  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+  if(v==='energy')energy(); if(v==='dash')renderAll(); history.replaceState(null,'','#'+v)}
+
+document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>setLang(b.dataset.l));
+function setLang(l){L=l;document.documentElement.lang=l;
+  document.querySelectorAll('.lang button').forEach(x=>x.classList.toggle('on',x.dataset.l===l));
+  document.querySelectorAll('[data-i]').forEach(e=>{const v=T[l][e.dataset.i];if(typeof v==='string')e.textContent=v});
+  buildGrid();renderAll();energy();calc();how();}
+
+/* ---------- energy ---------- */
+const IDLE=[3.5,9.5,2.0,6.5,8.0,2.0]; // hours this week
+const IDLEKW=[1.5,1.5,2.2,2.8,1.6,0.6];
+function energy(){
+  const rows=document.getElementById('erows');rows.innerHTML='';
+  const rs=IDLE.map((h,i)=>h*IDLEKW[i]*8);const mx=Math.max(...rs);
+  IDLE.forEach((h,i)=>{rows.innerHTML+=`<div class="erow"><span><b style="text-align:left">${name(i)}</b><br><span style="font-size:12px;color:#5b6b67">${h} h</span></span><div class="track"><i style="width:${rs[i]/mx*100}%"></i></div><b>₹${Math.round(rs[i])}</b></div>`});
+  const cv=document.getElementById('hourChart');if(!cv.clientWidth)return;
+  const r=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*r;cv.height=h*r;const c=cv.getContext('2d');c.scale(r,r);
+  const data=[4.2,3.9,3.6,3.5,3.4,3.2,2.1,1.2,.6,.8,.9,1.1,1.6,9.8,5.1,1.0,.9,1.4,2.8,4.6,5.2,4.9,4.6,4.4];
+  const pl=30,pb=20,W=w-pl-6,H=h-pb-6,mx2=11,bw=W/24;
+  c.font='10.5px system-ui';c.fillStyle='#8a9894';c.textAlign='right';
+  for(let v=0;v<=10;v+=5){const y=6+H-v/mx2*H;c.fillText(v,pl-6,y+3);c.strokeStyle='#eef1f0';c.beginPath();c.moveTo(pl,y);c.lineTo(pl+W,y);c.stroke()}
+  data.forEach((v,k)=>{const bh=v/mx2*H;c.fillStyle=k===13?'#b45309':'#f59e0b';c.beginPath();c.roundRect(pl+k*bw+2,6+H-bh,bw-4,bh,3);c.fill();
+    if(k%3===0){c.fillStyle='#8a9894';c.textAlign='center';c.fillText(k+':00',pl+k*bw+bw/2,h-4)}});
+  c.fillStyle='#b45309';c.textAlign='left';c.font='bold 11px system-ui';c.fillText(L==='en'?'Lunch break':'लंच ब्रेक',pl+13*bw+bw,6+H-9.8/mx2*H+10);
+}
+
+/* ---------- calculator ---------- */
+const fmt=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+function calc(){
+  const g=k=>+document.getElementById('i'+k).value;
+  const n=g(1),kw=g(2),hr=g(3),tar=g(4),bd=g(5),bc=g(6);
+  [n,kw+' kW',hr+' h',fmt(tar),bd,fmt(bc)].forEach((v,k)=>document.getElementById('o'+(k+1)).textContent=v);
+  const idle=n*kw*hr*26*tar, brk=bd*.7*(bc-1200)/12, fee=n*349, net=idle+brk-fee;
+  const co2=n*kw*hr*26*12*0.7/1000;
+  document.getElementById('r1').textContent=fmt(idle);
+  document.getElementById('r2').textContent=fmt(brk);
+  document.getElementById('r3').textContent='− '+fmt(fee);
+  document.getElementById('r4').textContent=co2.toFixed(1)+' t';
+  document.getElementById('rNet').textContent=(net<0?'− ':'')+fmt(Math.abs(net));
+  document.getElementById('rRoi').textContent=net>0?(L==='en'?`Every ₹1 paid to Operon returns ≈ ₹${((idle+brk)/fee).toFixed(1)}`:`Operon को दिए हर ₹1 पर ≈ ₹${((idle+brk)/fee).toFixed(1)} वापस`):(L==='en'?'Not worth it at these numbers — try the free 2-machine trial first':'इन आँकड़ों पर फ़ायदा नहीं — पहले 2 मशीनों का फ़्री ट्रायल लें');
+}
+for(let k=1;k<=6;k++)document.getElementById('i'+k).oninput=calc;
+
+/* ---------- how ---------- */
+function how(){
+  const S={en:[["Sense","Magnetic Operon Puk on the motor + current clamp on one wire. 5 minutes, no wiring, no PLC."],["Think at the edge","Operon Hub (ESP32-S3) runs FFT + anomaly model. Learns each machine's normal in 7 days. Works offline."],["Learn in the cloud","Compared with the Machine Sound Library to estimate days to failure."],["Speak his language","WhatsApp voice + text in Hindi, Punjabi, Gujarati, Tamil or English."],["Act","One tap books a certified mechanic who already knows the fault and part."]],
+  hi:[["सुनना","मोटर पर चुंबकीय Operon Puk + एक तार पर करंट क्लैंप। 5 मिनट, कोई वायरिंग नहीं।"],["एज पर सोचना","Operon Hub FFT और मॉडल चलाता है। 7 दिन में हर मशीन का सामान्य सीखता है। बिना इंटरनेट भी चलता है।"],["क्लाउड में सीखना","मशीन साउंड लाइब्रेरी से मिलाकर बताता है कितने दिन बचे हैं।"],["अपनी भाषा में","WhatsApp पर हिंदी, पंजाबी, गुजराती, तमिल या अंग्रेज़ी में आवाज़ और मैसेज।"],["कदम उठाना","एक टैप में प्रमाणित मैकेनिक, जिसे फ़ॉल्ट और पार्ट पहले से पता है।"]]};
+  document.getElementById('steps').innerHTML=S[L].map((s,k)=>`<div class="step"><div class="n">${k+1}</div><h4>${s[0]}</h4><p>${s[1]}</p></div>`).join('');
+  const P=[["Operon Puk","3-axis MEMS vibration, IR temperature, SCT-013 current clamp, BLE · ₹1,900 / machine"],["Operon Hub","ESP32-S3, 4G modem, IoT SIM, offline storage · ₹3,500 per 10 machines"],["Machine ki Awaaz","WhatsApp Business API + text-to-speech alerts with action buttons"],["Bijli-Bachat","Current-signature model finds no-load running and rupees wasted"],["Mistri Network","Verified local mechanics booked in one tap, 12% commission"],["Supervisor dashboard","Uptime, health history, maintenance records and OEM audit reports"]];
+  document.getElementById('parts').innerHTML=P.map(p=>`<div style="background:#f6f8f7;border-radius:10px;padding:12px"><b>${p[0]}</b><div style="color:#5b6b67;font-size:13px">${p[1]}</div></div>`).join('');
+}
+
+/* ---------- boot ---------- */
+buildGrid();seedChat();calc();how();renderAll();
+setInterval(tick,500);
+addEventListener('resize',()=>{renderAll();energy()});
+const h=location.hash.slice(1);if(['dash','energy','calc','how'].includes(h))show(h);
+window.operon={seedChat,startFault,startIdle,resetMachine,setLang,show,select:i=>{sel=i;renderAll()}};
+</script>
+</body>
+</html>
